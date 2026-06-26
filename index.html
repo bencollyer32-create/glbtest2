@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EQYO GLB Animation Prototype</title>
+
+  <style>
+    :root {
+      --bg: #101114;
+      --panel: rgba(255, 255, 255, 0.08);
+      --panel-border: rgba(255, 255, 255, 0.16);
+      --text: #f3f3f3;
+      --muted: #b8bec8;
+      --accent: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 10;
+      padding: 18px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.55), rgba(0,0,0,0));
+      pointer-events: none;
+    }
+
+    .logo {
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .status {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .hero {
+      position: relative;
+      height: 420vh;
+    }
+
+    .viewer-wrap {
+      position: sticky;
+      top: 0;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 70% 40%, rgba(255,255,255,0.12), transparent 32%),
+        linear-gradient(135deg, #17191f 0%, #08090b 100%);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .copy-panel {
+      position: fixed;
+      top: 18vh;
+      left: 6vw;
+      max-width: 380px;
+      z-index: 6;
+      padding: 24px;
+      border: 1px solid var(--panel-border);
+      border-radius: 20px;
+      background: var(--panel);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 24px 80px rgba(0,0,0,0.3);
+    }
+
+    .eyebrow {
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      font-size: 12px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 14px 0;
+      font-size: clamp(34px, 5vw, 64px);
+      line-height: 0.95;
+    }
+
+    p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .controls {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 7;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(18px);
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.08);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 9px 14px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    button:hover {
+      background: rgba(255,255,255,0.16);
+    }
+
+    .progress {
+      width: min(34vw, 360px);
+      height: 6px;
+      background: rgba(255,255,255,0.15);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      background: var(--accent);
+    }
+
+    .hotspot {
+      position: fixed;
+      z-index: 8;
+      display: none;
+      transform: translate(-50%, -50%);
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.92);
+      color: #111;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 18px 45px rgba(0,0,0,0.35);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .section-text {
+      position: relative;
+      z-index: 5;
+      width: min(680px, 88vw);
+      margin: 0 auto;
+      padding: 90px 0 160px;
+      color: var(--text);
+    }
+
+    .section-text h2 {
+      font-size: clamp(28px, 4vw, 52px);
+      margin-bottom: 16px;
+    }
+
+    .section-text p {
+      font-size: 18px;
+    }
+
+    .notice {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      max-width: 330px;
+      z-index: 20;
+      background: rgba(0,0,0,0.72);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 16px;
+      padding: 16px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .notice strong {
+      color: var(--text);
+    }
+
+    @media (max-width: 800px) {
+      .copy-panel {
+        top: 90px;
+        left: 20px;
+        right: 20px;
+        max-width: none;
+      }
+
+      .controls {
+        width: calc(100% - 32px);
+        justify-content: center;
+      }
+
+      .progress {
+        width: 38vw;
+      }
+
+      header {
+        padding: 14px 18px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="logo">EQYO</div>
+    <div class="status" id="status">Loading 3D model...</div>
+  </header>
+
+  <main class="hero" id="hero">
+    <div class="viewer-wrap">
+      <canvas id="webgl"></canvas>
+    </div>
+
+    <div class="copy-panel">
+      <div class="eyebrow">Interactive application animation</div>
+      <h1>Scroll to reveal the component</h1>
+      <p>
+        This prototype loads an animated GLB exported from Blender. The page scroll controls the animation timeline,
+        giving a website-ready alternative to a traditional embedded video.
+      </p>
+    </div>
+
+    <div class="hotspot" id="hotspot">EQYO component location</div>
+
+    <div class="controls">
+      <button id="playPause">Play</button>
+      <button id="reset">Reset</button>
+      <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+    </div>
+  </main>
+
+  <section class="section-text">
+    <h2>How this would work on the final site</h2>
+    <p>
+      A seat frame, hinge, steering system or other application model can be loaded as a GLB file.
+      As visitors scroll, the model rotates, sections fade, and the EQYO component moves into position.
+      This same page structure can be turned into a reusable WordPress block.
+    </p>
+  </section>
+
+  <div class="notice" id="notice">
+    <strong>Setup:</strong> put your Blender export in the same folder as this HTML file and name it
+    <code>model.glb</code>.
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+    import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+    // ------------------------------------------------------------
+    // 1. Basic scene setup
+    // ------------------------------------------------------------
+
+    const canvas = document.querySelector("#webgl");
+    const status = document.querySelector("#status");
+    const progressBar = document.querySelector("#progressBar");
+    const playPauseButton = document.querySelector("#playPause");
+    const resetButton = document.querySelector("#reset");
+    const hero = document.querySelector("#hero");
+    const hotspot = document.querySelector("#hotspot");
+    const notice = document.querySelector("#notice");
+
+    const scene = new THREE.Scene();
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: true
+    });
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+
+    const camera = new THREE.PerspectiveCamera(
+      35,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      100
+    );
+    camera.position.set(3.5, 2.2, 4.5);
+
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.enablePan = false;
+    controls.autoRotate = false;
+    controls.target.set(0, 0.5, 0);
+
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 3);
+    keyLight.position.set(4, 6, 4);
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xffffff, 1.4);
+    fillLight.position.set(-4, 2, -3);
+    scene.add(fillLight);
+
+    // ------------------------------------------------------------
+    // 2. Load your GLB file
+    // ------------------------------------------------------------
+
+    let model;
+    let mixer;
+    let animationAction;
+    let animationDuration = 1;
+    let isPlaying = false;
+
+    const loader = new GLTFLoader();
+
+    // Optional Draco support, useful if your GLB has Draco compression.
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath("https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/libs/draco/");
+    loader.setDRACOLoader(dracoLoader);
+
+    loader.load(
+      "./model.glb",
+
+      (gltf) => {
+        model = gltf.scene;
+        scene.add(model);
+
+        // Centre and scale the model automatically so your first test is less fiddly.
+        const box = new THREE.Box3().setFromObject(model);
+        const size = box.getSize(new THREE.Vector3());
+        const centre = box.getCenter(new THREE.Vector3());
+
+        model.position.sub(centre);
+
+        const maxDim = Math.max(size.x, size.y, size.z);
+        const scale = 2.6 / maxDim;
+        model.scale.setScalar(scale);
+
+        controls.target.set(0, 0, 0);
+        controls.update();
+
+        // If the GLB contains animation, use the first animation clip.
+        if (gltf.animations.length > 0) {
+          mixer = new THREE.AnimationMixer(model);
+          animationAction = mixer.clipAction(gltf.animations[0]);
+          animationDuration = gltf.animations[0].duration;
+
+          animationAction.play();
+          animationAction.paused = true;
+
+          status.textContent = "GLB loaded. Scroll to scrub animation.";
+          notice.style.display = "none";
+        } else {
+          status.textContent = "GLB loaded, but no animation clip was found.";
+        }
+      },
+
+      (xhr) => {
+        if (xhr.total) {
+          const percent = Math.round((xhr.loaded / xhr.total) * 100);
+          status.textContent = `Loading 3D model... ${percent}%`;
+        }
+      },
+
+      (error) => {
+        console.error(error);
+        status.textContent = "Could not load model.glb";
+        notice.innerHTML =
+          "<strong>Model not found.</strong> Put your GLB file in this folder and rename it <code>model.glb</code>. Then run the page through a local server.";
+      }
+    );
+
+    // ------------------------------------------------------------
+    // 3. Scroll controls the animation timeline
+    // ------------------------------------------------------------
+
+    function getScrollProgress() {
+      const rect = hero.getBoundingClientRect();
+      const scrollableDistance = hero.offsetHeight - window.innerHeight;
+      const scrolled = Math.min(Math.max(-rect.top, 0), scrollableDistance);
+      return scrollableDistance > 0 ? scrolled / scrollableDistance : 0;
+    }
+
+    function setAnimationProgress(progress) {
+      progressBar.style.width = `${progress * 100}%`;
+
+      if (mixer && animationAction && !isPlaying) {
+        animationAction.time = progress * animationDuration;
+        mixer.update(0);
+      }
+
+      // Extra page-driven motion.
+      // This is useful if you want a simple rotation even before adding Blender animation.
+      if (model) {
+        model.rotation.y = progress * Math.PI * 1.15;
+      }
+
+      // Example hotspot that appears halfway through the scroll.
+      if (progress > 0.38 && progress < 0.82) {
+        hotspot.style.display = "block";
+        hotspot.style.left = `${window.innerWidth * 0.64}px`;
+        hotspot.style.top = `${window.innerHeight * 0.48}px`;
+      } else {
+        hotspot.style.display = "none";
+      }
+    }
+
+    window.addEventListener("scroll", () => {
+      if (!isPlaying) {
+        setAnimationProgress(getScrollProgress());
+      }
+    });
+
+    // ------------------------------------------------------------
+    // 4. Optional play/pause controls
+    // ------------------------------------------------------------
+
+    const clock = new THREE.Clock();
+
+    playPauseButton.addEventListener("click", () => {
+      if (!animationAction) return;
+
+      isPlaying = !isPlaying;
+      animationAction.paused = !isPlaying;
+      playPauseButton.textContent = isPlaying ? "Pause" : "Play";
+    });
+
+    resetButton.addEventListener("click", () => {
+      isPlaying = false;
+      playPauseButton.textContent = "Play";
+
+      if (animationAction) {
+        animationAction.paused = true;
+        animationAction.time = 0;
+        mixer.update(0);
+      }
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      setAnimationProgress(0);
+    });
+
+    // ------------------------------------------------------------
+    // 5. Render loop
+    // ------------------------------------------------------------
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const delta = clock.getDelta();
+
+      if (mixer && isPlaying) {
+        mixer.update(delta);
+
+        const progress = (animationAction.time % animationDuration) / animationDuration;
+        progressBar.style.width = `${progress * 100}%`;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    // ------------------------------------------------------------
+    // 6. Responsive resize
+    // ------------------------------------------------------------
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    });
+  </script>
+</body>
+</html>
